@@ -2,7 +2,7 @@
 // una app. Todo se pide primero a la red, así que los cambios llegan solos; la caché es
 // solo para cuando no hay conexión. Si se añade un archivo, hay que meterlo en FILES (una
 // prueba lo comprueba).
-const VERSION = "phish-lens-v1";
+const VERSION = "phish-lens-v2";
 const FILES = [
   "./",
   "index.html",
@@ -16,6 +16,7 @@ const FILES = [
   "js/mail.js",
   "js/online.js",
   "js/qr.js",
+  "js/redirects.js",
   "js/settings.js",
   "js/vendor/jsQR.js",
   "manifest.webmanifest",

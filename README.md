@@ -19,7 +19,7 @@
 
 | | |
 |---|---|
-| **Versión** | 1.0.0 |
+| **Versión** | 1.1.0 |
 | **Autores** | [espi0207](https://github.com/espi0207) y [FlatHill70](https://github.com/FlatHill70) |
 | **Licencia** | [MIT](LICENSE) |
 | **Navegadores** | Chrome, Edge y basados en Chromium |
@@ -173,11 +173,23 @@ nadie.
 `javascript:`. Se enseñan "desactivados" (`hxxps://ejemplo[.]com`) para no abrirlos
 sin querer.
 
+Además:
+
+- Enlaces que pasan por una web de confianza (`google.com/url?q=...`, Bing, YouTube,
+  Facebook, LinkedIn): se saca el destino de verdad y se analiza ese. Lo mismo con los que
+  reescribe el filtro de correo de una empresa (Safe Links de Microsoft, Proofpoint), que
+  no son una señal de nada.
+- Páginas en alojamientos gratuitos (`*.pages.dev`, `*.web.app`, `sites.google.com`...),
+  donde cualquiera publica un login falso en un minuto.
+- Páginas de verdad para dar acceso a otro aparato (`microsoft.com/devicelogin`): si metes
+  el código que viene en el correo, entra el atacante, aunque tengas doble factor.
+
 **Adjuntos**: ejecutables, scripts, páginas web (`.html`, `.svg`), documentos con macros,
 imágenes de disco (`.iso`, `.img`), dobles extensiones (`factura.pdf.exe`) y nombres
 dados la vuelta con el carácter U+202E. También un adjunto que se llama `.pdf` y por
 dentro es un programa de Windows (empieza por `MZ`), y los que llevan nombre aunque
 vengan marcados como `inline` (un `factura.pdf.html` así antes se tomaba por el cuerpo).
+Y un comprimido con su contraseña escrita en el correo, para que el antivirus no lo abra.
 
 **Lo que el correo esconde**:
 
@@ -194,7 +206,9 @@ vengan marcados como `inline` (un `factura.pdf.html` así antes se tomaba por el
 - Un formulario que pide la contraseña dentro del propio correo.
 
 **El texto**: frases de manual ("48 horas", "no puedo hablar", "es confidencial",
-"verifique su cuenta"...). Una sola no dice nada; tres juntas, bastante.
+"verifique su cuenta"...). Una sola no dice nada; tres juntas, bastante. También que te
+pida pulsar Windows + R y pegar algo, o ejecutar una orden de PowerShell (el «ClickFix»), y
+los cobros falsos que solo se anulan llamando a un teléfono.
 
 Cada cosa suma puntos según su gravedad y con eso sale el veredicto. Ninguna comprobación
 decide sola.
@@ -219,6 +233,7 @@ js/
 ├── qr.js        códigos QR de las imágenes del correo (jsQR en js/vendor/)
 ├── batch.js     resumen de muchos correos, CSV y Markdown
 ├── folder.js    carpeta de .eml en la página
+├── redirects.js el destino de los enlaces que pasan por otra web
 ├── online.js    consultas de red del modo completo (RDAP, DNS, acortadores)
 ├── settings.js  modo privado o completo
 └── app.js       la página

@@ -14,6 +14,7 @@ import {
 } from "./domains.js";
 import { htmlToText, linksFromHtml, linksFromText } from "./links.js";
 import { parseAddress, parseAddressList } from "./mail.js";
+import { redirectTarget } from "./redirects.js";
 
 export const WEIGHT = { alta: 30, media: 12, baja: 4, info: 0, ok: 0 };
 
@@ -24,8 +25,20 @@ export const FREE_MAIL = new Set([
 ]);
 const SHORTENERS = new Set([
   "bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "rebrand.ly", "ow.ly", "buff.ly", "shorturl.at",
-  "rb.gy", "tiny.cc", "s.id", "t.ly", "goo.su",
+  "rb.gy", "tiny.cc", "s.id", "t.ly", "goo.su", "shorturl.com", "bl.ink", "short.io", "acortar.link", "n9.cl",
+  "tr.ee", "qrco.de", "l.ead.me", "urlz.fr", "u.to", "v.gd", "clck.ru", "dub.sh",
 ]);
+// Donde cualquiera publica una página gratis en un minuto y con candado. Una empresa usa su dominio.
+const FREE_HOSTING = new Set([
+  "pages.dev", "workers.dev", "r2.dev", "trycloudflare.com", "web.app", "firebaseapp.com", "netlify.app",
+  "vercel.app", "onrender.com", "herokuapp.com", "glitch.me", "webflow.io", "framer.app", "framer.website",
+  "weebly.com", "weeblysite.com", "wixsite.com", "wixstudio.com", "square.site", "mystrikingly.com",
+  "godaddysites.com", "blogspot.com", "000webhostapp.com", "ngrok.io", "ngrok.app", "ngrok-free.app", "duckdns.org",
+  "azurewebsites.net", "windows.net", "dweb.link", "ipfs.io",
+]);
+// Páginas de verdad donde se mete un código para dar acceso a otro aparato: Microsoft, Google y GitHub.
+const DEVICE_LOGIN =
+  /^https:\/\/(?:(?:www\.)?microsoft\.com\/(?:devicelogin|link)|aka\.ms\/devicelogin|login\.microsoft(?:online)?\.com\/(?:[\w.-]+\/)*(?:oauth2\/)?(?:v2\.0\/)?device|(?:www\.)?google\.com\/device|github\.com\/login\/device)/i;
 // Extensiones que se ejecutan al abrirlas, o que sirven para colar algo que sí se ejecuta.
 const DANGEROUS = {
   ejecutable: ["exe", "scr", "com", "pif", "bat", "cmd", "msi", "cpl", "jar", "reg", "hta", "lnk", "xll"],
@@ -176,7 +189,9 @@ function checkLinks(links, recipientDomains, add) {
     }
   };
   const results = [];
-  for (const { href, text } of links) {
+  const queue = links.map((link) => ({ ...link, depth: 0 }));
+  while (queue.length) {
+    const { href, text, depth } = queue.shift();
     let url;
     try {
       // «//dominio/ruta» va al mismo protocolo que la página: en un correo, a https.
@@ -195,6 +210,22 @@ function checkLinks(links, recipientDomains, add) {
       // Sin dominio no hay más que mirar, pero si ya es peligroso tiene que salir en la lista.
       if (problems.length) results.push({ href, shown: shown.slice(0, 120), text, host: "", problems });
       continue;
+    }
+    const jump = depth < 3 ? redirectTarget(url) : null;
+    if (jump) {
+      // Lo que hay que mirar es el destino, con el mismo texto: el filtro de correo o Google no engañan a nadie.
+      queue.unshift({ href: jump.href, text, depth: depth + 1 });
+      if (jump.filter) continue;
+      once(`jump:${jump.by}`, "baja", `Enlace que pasa por ${jump.by}`,
+        `Se ve ${toUnicode(host)}, pero acaba en ${defang(jump.href).slice(0, 120)}. Así se cuelan en filtros que se fían de ${jump.by}.`);
+      results.push({ href, shown, text, host: toUnicode(host), problems: [`salta desde ${jump.by}`] });
+      continue;
+    }
+    if (DEVICE_LOGIN.test(url.href)) {
+      problems.push("da acceso a otro aparato");
+      once("device", "alta", "Te manda a dar acceso a otro aparato",
+        `${shown} es una página de verdad, pero sirve para que otro aparato entre en tu cuenta. Si metes el código ` +
+          "que viene en el correo, quien entra es el atacante, sin saber tu contraseña y aunque tengas doble factor.");
     }
     if (url.username || url.password) {
       problems.push("truco de la @");
@@ -215,6 +246,11 @@ function checkLinks(links, recipientDomains, add) {
       problems.push(`dice ${textDomain}`);
       once(`text:${textDomain}:${host}`, "alta", "El texto de un enlace no coincide con su destino",
         `Se lee "${text}" pero lleva a ${shown}.`);
+    }
+    if ((FREE_HOSTING.has(registrableDomain(host)) && host !== registrableDomain(host)) || host === "sites.google.com") {
+      problems.push("alojamiento gratuito");
+      once("hosting", "media", "Página en un alojamiento gratuito",
+        `${shown}: ahí cualquiera publica una página en un minuto, con candado y todo. Una empresa usa su propio dominio.`);
     }
     if (isShortener(host)) {
       problems.push("acortador");
@@ -346,6 +382,34 @@ function checkContent(subject, body, add) {
   }
 }
 
+// El «ClickFix»: hacer que la propia víctima pegue y ejecute la orden, con la excusa de un captcha o un error.
+const OPEN_RUN = /(?:tecla )?(?:windows|win)(?: key)?\s*(?:\+|y|and|mas)\s*(?:la )?(?:tecla )?[rx]\b/;
+const PASTE = /(?:ctrl|control)\s*(?:\+|y|and|mas)\s*(?:la )?(?:tecla )?v\b|\bpega(?:r|lo|la)?\b|\bpaste\b/;
+const COMMAND = /\b(?:powershell|pwsh|mshta|cmd(?:\.exe)?\s+\/c|msiexec|curl|iwr|irm)\b[^\n]{0,200}(?:https?:\/\/|-enc|-e\s+[a-z0-9+/=]{20}|\biex\b)/;
+const PHONE = /(?:\+|\b)\d(?:[\s().-]?\d){8,13}\b/;
+const CALL = /\b(?:llame|llama|llamanos|llamenos|call|contacte|contacta|comuniquese)\b/;
+const CHARGE = /\b(?:cargo|renovacion|suscripcion|subscription|renewal|charged?|factura|invoice|reembolso|refund|pedido|order)\b/;
+const FILE_PASSWORD = /\b(?:contrasena|password|clave|pwd|pass)\b[^\n]{0,40}(?::|\bes\b|\bis\b)\s*\S/;
+
+function checkTricks(subject, body, links, attachments, from, add) {
+  const text = normalize(`${subject}\n${body}`);
+  if ((OPEN_RUN.test(text) && PASTE.test(text)) || COMMAND.test(text)) {
+    add("alta", "Te pide que ejecutes una orden en tu ordenador",
+      "Ninguna verificación ni arreglo de verdad consiste en pulsar Windows + R o pegar algo en PowerShell: esa orden " +
+        "instala un virus. Se conoce como «ClickFix».");
+  }
+  if (attachments.some((a) => a.problems.includes("comprimido")) && FILE_PASSWORD.test(text)) {
+    add("media", "Comprimido con la contraseña en el propio correo",
+      "Cifrar el archivo y dar la clave al lado no protege nada: sirve para que el antivirus del correo no pueda mirar dentro.");
+  }
+  // Sin enlaces ni adjuntos que analizar: el engaño sigue por teléfono («técnico» que pide acceso remoto).
+  if (!links.length && FREE_MAIL.has(registrableDomain(from.domain)) && PHONE.test(text) && CALL.test(text) && CHARGE.test(text)) {
+    add("alta", "Un cobro que solo se anula llamando por teléfono",
+      `Habla de un cobro, pide que llames y viene de un correo gratuito (${from.domain}). Al llamar, un falso técnico pide ` +
+        "entrar en tu ordenador o los datos de tu tarjeta. Busca tú el teléfono en la web oficial.");
+  }
+}
+
 function checkHops(hops, add) {
   if (!hops.length) {
     add("info", "Sin cabeceras Received", "No se puede ver por qué servidores ha pasado (¿has pegado solo el cuerpo?).");
@@ -393,6 +457,7 @@ export function analyze(message, now = new Date()) {
   const links = checkLinks(unique, recipientDomains, add);
   const attachments = checkAttachments(message.attachments, add);
   checkContent(subject, body, add);
+  checkTricks(subject ?? "", body, links, attachments, from, add);
   checkHidden(subject ?? "", from.name ?? "", message.text, message.html, add);
   checkHops(hops, add);
   if (date && !isNaN(date) && date - now > 24 * 3600 * 1000) {
