@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -97,3 +97,31 @@ function fakeResult({ subject }) {
     findings: [], attachments: [], links: [],
   };
 }
+
+test("si queda algo sin leer y nada en peligro, el código es 2", () => {
+  const folder = mkdtempSync(join(tmpdir(), "phish-lens-sin-leer-"));
+  try {
+    copyFileSync(join(samples, "pedido-legitimo.eml"), join(folder, "ok.eml"));
+    writeFileSync(join(folder, "roto.eml"), "hola\n");
+    assert.equal(spawnSync(process.execPath, [cli, folder], { encoding: "utf8" }).status, 2);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+const sinPermisos = process.platform === "win32" || process.getuid?.() === 0;
+test("una carpeta sin permiso no tumba el lote y sale como sin leer", { skip: sinPermisos }, async () => {
+  const folder = mkdtempSync(join(tmpdir(), "phish-lens-cerrada-"));
+  const closed = join(folder, "cerrada");
+  try {
+    copyFileSync(join(samples, "pedido-legitimo.eml"), join(folder, "ok.eml"));
+    mkdirSync(closed);
+    chmodSync(closed, 0);
+    const s = summarize(await analyzeDirectory(folder, { qr: false }));
+    assert.equal(s.analyzed, 1);
+    assert.deepEqual(s.errors.map((e) => e.name), ["cerrada/"]);
+  } finally {
+    chmodSync(closed, 0o755);
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

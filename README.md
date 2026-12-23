@@ -129,7 +129,7 @@ hallazgos y dominios se repiten, qué adjuntos son malos y la lista ordenada por
   ```
 
   Recorre las subcarpetas, un correo roto no para el lote y los QR se leen en las imágenes PNG.
-  El código de salida es **1 si hay algún correo en peligro**, 0 si no y 2 si se usa mal, para
+  El código de salida es **1 si hay algún correo en peligro**, 0 si no y 2 si se usa mal o queda algo sin leer, para
   poder enchufarlo a un pipeline. Sin `--completo` no hace ninguna petición de red.
 
 El CSV neutraliza las celdas que empiezan por `=`, `+`, `-` o `@` (un asunto malicioso no debe
