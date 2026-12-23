@@ -8,7 +8,7 @@
 // dominio, SPF y DMARC por DNS, lista negra) solo con los dominios, y --acortadores además sigue los
 // acortadores, lo que contacta con la web de destino. Los QR se leen en PNG (los demás formatos
 // necesitan el navegador). Código de salida: 0 todo bien, 1 si hay algún correo en peligro, 2 si
-// el uso es incorrecto.
+// el uso es incorrecto o no hay ninguno en peligro pero alguno no se ha podido leer.
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -38,11 +38,18 @@ async function decodeNode(jsQR, { data, contentType }) {
   return jsQR(pixels, width, height)?.data ?? null;
 }
 
-export function findEml(dir) {
+/** Los .eml de una carpeta y de las de dentro. Las que no se pueden abrir van a `closed` ({ path, error }). */
+export function findEml(dir, closed = []) {
   const found = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+  let entries = [];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch (err) {
+    closed.push({ path: dir, error: `no se puede abrir la carpeta (${err.code ?? err.message})` });
+  }
+  for (const entry of entries) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...findEml(path));
+    if (entry.isDirectory()) found.push(...findEml(path, closed));
     else if (entry.isFile() && /\.eml$/i.test(entry.name)) found.push(path);
   }
   return found.sort();
@@ -66,18 +73,20 @@ async function analyzeFile(path, name, { completo, acortadores, qr, jsQR }) {
 export async function analyzeDirectory(dir, options = {}) {
   const opts = { completo: false, acortadores: false, qr: true, ...options };
   if (opts.qr) opts.jsQR = loadJsQr();
-  const files = findEml(dir);
+  const closed = [];
+  const files = findEml(dir, closed);
+  const nameOf = (path) => (relative(dir, path) || ".").replaceAll("\\", "/");
   const items = new Array(files.length);
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(CONCURRENCY, files.length) }, async () => {
       while (next < files.length) {
         const i = next++;
-        items[i] = await analyzeFile(files[i], relative(dir, files[i]).replaceAll("\\", "/"), opts);
+        items[i] = await analyzeFile(files[i], nameOf(files[i]), opts);
       }
     }),
   );
-  return items;
+  return [...items, ...closed.map(({ path, error }) => ({ name: `${nameOf(path)}/`, error }))];
 }
 
 function parseArgs(argv) {
@@ -127,7 +136,9 @@ export async function main(argv, stdout = process.stdout, stderr = process.stder
     : plainText(summary);
   if (args.out) writeFileSync(args.out, text);
   else stdout.write(text);
-  return summary.levels.peligro > 0 ? 1 : 0;
+  if (summary.levels.peligro > 0) return 1;
+  // Con un correo sin leer no se puede decir que esté todo bien.
+  return summary.errors.length ? 2 : 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
