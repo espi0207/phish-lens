@@ -1,6 +1,6 @@
 {
   "name": "phish-lens",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "Analiza un correo sospechoso en el navegador y explica si parece phishing",
   "type": "module",
   "private": true,

@@ -227,7 +227,7 @@ export function parseAddressList(value) {
 export function parseAddress(value) {
   if (!value) return { name: "", address: "", domain: "" };
   const angle = value.match(/<([^<>]*)>\s*$/);
-  const address = (angle ? angle[1] : value.match(/[^\s<>"]+@[^\s<>"]+/)?.[0] ?? "").trim().toLowerCase();
+  const address = (angle ? angle[1] : value.match(/[^\s<>"]{1,320}@[^\s<>"]+/)?.[0] ?? "").trim().toLowerCase();
   const name = angle ? value.slice(0, angle.index).trim().replace(/^"(.*)"$/, "$1").trim() : "";
   const domain = address.includes("@") ? address.split("@").pop() : "";
   return { name, address, domain };

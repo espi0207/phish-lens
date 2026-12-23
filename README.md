@@ -19,7 +19,7 @@
 
 | | |
 |---|---|
-| **Versión** | 1.1.3 |
+| **Versión** | 1.1.4 |
 | **Autores** | [espi0207](https://github.com/espi0207) y [FlatHill70](https://github.com/FlatHill70) |
 | **Licencia** | [MIT](LICENSE) |
 | **Navegadores** | Chrome, Edge y basados en Chromium |
