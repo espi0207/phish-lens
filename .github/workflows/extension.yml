@@ -51,3 +51,4 @@ jobs:
           # Si esa versión ya estaba publicada, se sustituye (con su etiqueta) por la de este commit.
           gh release delete "$tag" --cleanup-tag --yes 2>/dev/null || true
           gh release create "$tag" dist/phish-lens-extension.zip --target "$GITHUB_SHA" --title "phish-lens $tag" --notes-file .github/release-notes.md
+          gh attestation verify dist/phish-lens-extension.zip -R "$GITHUB_REPOSITORY"

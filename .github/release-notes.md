@@ -15,5 +15,5 @@
 Con eso sale el icono de phish-lens junto a la barra de direcciones. La extensión no se
 conecta a ningún sitio: el análisis se hace en tu navegador.
 
-Para comprobar el certificado, con [GitHub CLI](https://cli.github.com):
+Para comprobar el certificado, con [GitHub CLI](https://cli.github.com) 2.49 o posterior:
 `gh attestation verify phish-lens-extension.zip -R espi0207/phish-lens`

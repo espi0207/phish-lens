@@ -99,7 +99,7 @@ Todavía no está en la Chrome Web Store, así que de momento se instala a mano:
 3. Pulsa **Cargar descomprimida** y elige esa carpeta.
 
 Desde la 1.1.2, GitHub firma cada descarga: puedes comprobar que salió de este repositorio y
-que nadie la ha cambiado por el camino.
+que nadie la ha cambiado por el camino (con GitHub CLI 2.49 o posterior).
 
 ```bash
 gh attestation verify phish-lens-extension.zip -R espi0207/phish-lens
