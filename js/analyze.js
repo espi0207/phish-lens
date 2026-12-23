@@ -12,7 +12,7 @@ import {
   registrableDomain,
   toUnicode,
 } from "./domains.js";
-import { htmlToText, linksFromHtml, linksFromText } from "./links.js";
+import { contentsOf, htmlPieces, htmlToText, linksFromHtml, linksFromText, replaceClosed } from "./links.js";
 import { parseAddress, parseAddressList } from "./mail.js";
 import { redirectTarget } from "./redirects.js";
 
@@ -83,7 +83,7 @@ export function parseAuthResults(headers) {
   const header = headers.get("authentication-results");
   if (header) {
     result.found = true;
-    const clean = header.replace(/\([^)]*\)/g, " ");
+    const clean = replaceClosed(header, ")", /\([^)]*\)/g, " ");
     for (const part of clean.split(";").slice(1)) {
       const m = part.trim().match(/^(spf|dkim|dmarc)\s*=\s*([a-z]+)(.*)$/i);
       if (!m) continue;
@@ -110,7 +110,7 @@ export function parseReceived(values) {
   return values
     .map((value) => {
       const semicolon = value.lastIndexOf(";");
-      const date = semicolon >= 0 ? new Date(value.slice(semicolon + 1).replace(/\([^)]*\)/g, "").trim()) : null;
+      const date = semicolon >= 0 ? new Date(replaceClosed(value.slice(semicolon + 1), ")", /\([^)]*\)/g, "").trim()) : null;
       return {
         from: value.match(/\bfrom\s+([^\s;()]+)/i)?.[1] ?? "",
         by: value.match(/\bby\s+([^\s;()]+)/i)?.[1] ?? "",
@@ -149,7 +149,7 @@ function checkSender(from, replyTo, returnPath, recipientDomains, add) {
     add("media", "No se entiende quién lo envía", "La cabecera From está vacía o mal formada.");
     return;
   }
-  const displayed = from.name.match(/[^\s<>"]+@[^\s<>"]+\.[a-z]{2,}/i)?.[0]?.toLowerCase();
+  const displayed = from.name.slice(0, 1000).match(/[^\s<>"@]+@[^\s<>"@]+\.[a-z]{2,}/i)?.[0]?.toLowerCase();
   if (displayed && displayed !== from.address) {
     add("alta", "El nombre visible es otra dirección de correo",
       `Se muestra "${displayed}", pero la dirección real es ${from.address}. Es un truco para que en el móvil solo se vea la falsa.`);
@@ -243,7 +243,7 @@ function checkLinks(links, recipientDomains, add) {
       problems.push("dominio que imita a otro");
       once(`look:${registrableDomain(host)}`, "alta", "Un enlace lleva a un dominio que imita a otro", lookalike);
     }
-    const textDomain = text.match(/(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})/i)?.[1]?.toLowerCase();
+    const textDomain = text.slice(0, 2000).match(/(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})/i)?.[1]?.toLowerCase();
     if (textDomain && registrableDomain(textDomain) !== registrableDomain(host)) {
       problems.push(`dice ${textDomain}`);
       once(`text:${textDomain}:${host}`, "alta", "El texto de un enlace no coincide con su destino",
@@ -314,19 +314,14 @@ const HIDDEN_EXFIL = [
   /(forward|send|export) (all|every) (the )?(emails?|messages?|files?|contacts?|passwords?)/,
   /(reenvia|envia|exporta) todos (los )?(correos|mensajes|archivos|contactos|contrasenas)/,
 ];
-const HIDDEN_STYLE =
-  /<([a-z0-9]+)\b[^>]*\bstyle\s*=\s*("[^"]*"|'[^']*')[^>]*>([\s\S]*?)<\/\1\s*>/gi;
 const HIDING = /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d]*[1-9])|opacity\s*:\s*0(?![.\d]*[1-9])/i;
 const ZERO_WIDTH = /[\u200B\u200C\u2060\u180E]|(?!^)\uFEFF/g;
 const LATIN = /[a-z]/i;
 const LOOKALIKE_SCRIPT = /[\u0370-\u03FF\u0400-\u04FF]/;
 
 function hiddenParts(html) {
-  const comments = [...html.matchAll(/<!--([\s\S]*?)-->/g)].map((m) => m[1]);
-  const hidden = [];
-  for (const m of html.matchAll(HIDDEN_STYLE)) {
-    if (HIDING.test(m[2])) hidden.push(htmlToText(m[3]));
-  }
+  const comments = htmlPieces(html).filter((p) => p.type === "comment").map((p) => p.inner);
+  const hidden = contentsOf(html, (tag) => HIDING.test(tag.attrs.style ?? "")).map(htmlToText);
   return { comments, hidden };
 }
 
@@ -364,7 +359,7 @@ function checkHidden(subject, fromName, text, html, add) {
     add("alta", "Letras de otro alfabeto que se hacen pasar por latinas",
       `«${mixed}» mezcla letras latinas con cirílicas o griegas que se ven iguales: es para que un filtro no reconozca la palabra.`);
   }
-  if (/<form\b/i.test(html) && /<input\b[^>]*type\s*=\s*["']?password/i.test(html)) {
+  if (/<form\b/i.test(html) && htmlPieces(html).some((p) => p.type === "open" && p.name === "input" && /^\s*password/i.test(p.attrs.type ?? ""))) {
     add("alta", "El correo trae un formulario que pide la contraseña",
       "Ningún servicio de verdad te pide la contraseña dentro de un correo: lo que escribas iría a quien lo envió.");
   }

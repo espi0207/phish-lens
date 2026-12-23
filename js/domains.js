@@ -253,6 +253,7 @@ const COMMON_WORDS = new Set(["finance", "correo", "correu", "amazing", "applet"
  * `targets` es una lista de dominios legítimos con los que compararlo (además de las marcas).
  */
 export function lookalikeReason(host, targets = []) {
+  if (host.length > 253) return null; // más largo no existe en internet: no lleva a ningún sitio
   const unicode = toUnicode(host.toLowerCase());
   const reg = registrableDomain(unicode);
   const label = reg.split(".")[0];

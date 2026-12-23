@@ -34,3 +34,34 @@ test("muchas <a> sin cerrar se leen en tiempo lineal", () => {
   linksFromHtml("<a>".repeat(200_000));
   assert.ok(performance.now() - start < 500);
 });
+
+// Una comilla solo abre un valor justo detrás del «=»; en otro sitio es una letra más. Al leerla siempre como
+// apertura, una suelta se tragaba el resto del correo y salía «sin enlaces».
+test("una comilla suelta no esconde los enlaces que el navegador sí enseña", () => {
+  const evil = '<a href="https://malo.example/">Entrar</a>';
+  const cases = {
+    "en otro atributo": "<a x' href=https://malo.example/>Entrar</a>",
+    "en un valor sin comillas": "<a title=it's href=https://malo.example/>Entrar</a>",
+    "detrás de un igual sin nombre": "<a =' href=https://malo.example/>Entrar</a>",
+    "en la etiqueta anterior": `<p "> ${evil}`,
+    "en un comentario": `<!-- <a href=' -->${evil}`,
+    "en un comentario mal cerrado": `<!-- <a href=' --!>${evil}`,
+    "en un comentario vacío": `<!-->${evil}<!-- ' -->`,
+    "dentro de style": `<style><a title='</style>${evil}`,
+    "dentro de title": `<title><a title='</title >${evil}`,
+    "dentro de textarea": `<textarea><a title="</TEXTAREA>${evil}`,
+    "con barras en vez de espacios": "<a/x'/href=https://malo.example/>Entrar</a>",
+  };
+  for (const [name, html] of Object.entries(cases)) {
+    assert.deepEqual(linksFromHtml(html), [{ href: "https://malo.example/", text: "Entrar" }], name);
+  }
+});
+
+test("lo que el navegador no enseña como enlace no cuenta", () => {
+  for (const html of [
+    "<!-- <a href=https://a.example/>x</a> -->",
+    "<title><a href=https://a.example/>x</a></title>",
+    "<a title='<a href=https://a.example/>x</a>'>x</a>",
+    "<a href=https://a.example/", // sin cerrar al final: el navegador la tira
+  ]) assert.deepEqual(linksFromHtml(html), [], html);
+});
