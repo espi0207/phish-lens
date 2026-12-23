@@ -284,7 +284,7 @@ No hay nada que instalar. Para abrirlo en local hace falta un servidor (los mód
 JavaScript no funcionan abriendo el archivo con doble clic):
 
 ```bash
-python3 -m http.server 8000     # y abrir http://localhost:8000
+python3 -m http.server 8000 --bind 127.0.0.1     # y abrir http://localhost:8000
 ```
 
 Las pruebas usan el runner que trae Node (20 o superior):
