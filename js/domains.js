@@ -294,6 +294,12 @@ export function lookalikeReason(host, targets = []) {
         : `"${unicode}" usa el nombre "${name}", pero el dominio de verdad es ${reg}, no ${domains[0]}`;
     }
   }
+  // Las dos trampas a la vez: la marca disfrazada y con algo pegado (paypa1-soporte.example).
+  for (const { name, domains } of candidates) {
+    if (name.length < 4) continue;
+    const disguised = tokens.find((t) => t !== name && skeleton(t) === skeleton(name));
+    if (disguised) return `"${unicode}" lleva "${disguised}", que se lee casi igual que "${name}", pero no es ${domains[0]}`;
+  }
   return null;
 }
 

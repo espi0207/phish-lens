@@ -89,3 +89,18 @@ test("comprimido con la clave al lado", () => {
   assert.ok(has(withZip("La contraseña del archivo es 1234"), "media: Comprimido con la contraseña"));
   assert.ok(!has(withZip("Te paso las fotos"), "Comprimido con la contraseña"));
 });
+
+test("el cebo de la contraseña que caduca y el del buzón lleno", () => {
+  for (const body of [
+    "Su contraseña caduca hoy. Renuévela para no perder el acceso.",
+    "La contrasenya caduca avui. Renova la contrasenya.",
+    "Your password expires today. Keep the same password.",
+    "Tu buzón está lleno: hay 5 mensajes retenidos.",
+  ]) assert.ok(titles(mail(body)).length > 0, body);
+});
+
+test("hablar de contraseñas o de buzones sin más no es sospechoso", () => {
+  for (const body of ["El buzón de sugerencias está en la entrada.", "El yogur caduca el lunes.", "La oferta termina en enero."]) {
+    assert.deepEqual(titles(mail(body)), [], body);
+  }
+});

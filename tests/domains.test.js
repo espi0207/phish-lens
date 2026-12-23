@@ -90,3 +90,26 @@ test("dominios oficiales españoles no saltan, los parecidos sí", () => {
   }
   assert.match(lookalikeReason("seg-social.es.verificacio-compte.example"), /seg-social/);
 });
+
+test("una marca disfrazada y con algo pegado: las dos trampas a la vez", () => {
+  for (const [host, official] of [
+    ["paypa1-soporte.example", "paypal.com"],
+    ["c0rreos-envios.example", "correos.es"],
+    ["arnazon-pedidos.example", "amazon"],
+    ["login.paypa1.cuenta-segura.example", "paypal.com"],
+  ]) {
+    assert.match(lookalikeReason(host) ?? "", new RegExp(official.replace(".", "\\.")), host);
+  }
+  const reason = lookalikeReason("nub1o-soporte.example", ["nublo.example"]);
+  assert.match(reason, /nub1o/);
+  assert.match(reason, /nublo\.example/);
+});
+
+test("un trozo parecido solo por casualidad no salta", () => {
+  for (const host of [
+    "www.paypal.com", "nublo.example", "cloud-services.example", "modern-class.example",
+    "web3-studio.example", "1234-shop.example", "clinica-central.example", "e5-ventas.example",
+  ]) {
+    assert.equal(lookalikeReason(host, ["nublo.example"]), null, host);
+  }
+});
