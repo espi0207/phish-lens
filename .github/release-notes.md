@@ -1,10 +1,8 @@
-**Qué hay de nuevo en la 1.1.0**
+**Qué hay de nuevo en la 1.1.2**
 
-- Enlaces que pasan por una web de confianza (Google, Bing, Microsoft, LinkedIn…) para esconder adónde llevan de verdad.
-- Webs de alojamiento gratuito usadas para copiar a un banco o a una empresa.
-- Correos que piden meter un «código de dispositivo» en Microsoft.
-- La trampa de «pulsa Windows + R y pega esto».
-- Avisos de un cargo falso con un teléfono al que llamar, y ZIP con la contraseña en el propio correo.
+- Más fácil de leer: los avisos de gravedad, los enlaces y los botones tienen más contraste, en claro y en oscuro.
+- La tabla de enlaces se maneja con el teclado y la entienden los lectores de pantalla.
+- La descarga lleva un certificado firmado de que sale de este código y nadie la ha cambiado.
 
 **Extensión para Chrome y Edge.** Hasta que esté en la tienda, se instala así:
 
@@ -16,3 +14,6 @@
 
 Con eso sale el icono de phish-lens junto a la barra de direcciones. La extensión no se
 conecta a ningún sitio: el análisis se hace en tu navegador.
+
+Para comprobar el certificado, con [GitHub CLI](https://cli.github.com):
+`gh attestation verify phish-lens-extension.zip -R espi0207/phish-lens`

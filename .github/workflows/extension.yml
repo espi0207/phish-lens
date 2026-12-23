@@ -17,6 +17,8 @@ on:
 
 permissions:
   contents: write # para crear la release
+  id-token: write # para firmar de dónde sale el ZIP
+  attestations: write
 
 jobs:
   zip:
@@ -33,6 +35,13 @@ jobs:
         with:
           name: phish-lens-extension
           path: dist/phish-lens-extension.zip
+      # Certificado firmado de que el ZIP sale de este repositorio. Se comprueba con:
+      # gh attestation verify phish-lens-extension.zip -R espi0207/phish-lens
+      - name: Certificar el origen
+        if: inputs.publicar
+        uses: actions/attest@v4
+        with:
+          subject-path: dist/phish-lens-extension.zip
       - name: Publicar en Releases
         if: inputs.publicar
         env:

@@ -19,7 +19,7 @@
 
 | | |
 |---|---|
-| **Versión** | 1.1.1 |
+| **Versión** | 1.1.2 |
 | **Autores** | [espi0207](https://github.com/espi0207) y [FlatHill70](https://github.com/FlatHill70) |
 | **Licencia** | [MIT](LICENSE) |
 | **Navegadores** | Chrome, Edge y basados en Chromium |
@@ -97,6 +97,13 @@ Todavía no está en la Chrome Web Store, así que de momento se instala a mano:
 2. Abre `chrome://extensions` (en Edge, `edge://extensions`) y activa el **Modo de
    desarrollador**.
 3. Pulsa **Cargar descomprimida** y elige esa carpeta.
+
+Desde la 1.1.2, GitHub firma cada descarga: puedes comprobar que salió de este repositorio y
+que nadie la ha cambiado por el camino.
+
+```bash
+gh attestation verify phish-lens-extension.zip -R espi0207/phish-lens
+```
 
 ## Instalación como app
 
