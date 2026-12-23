@@ -4,17 +4,17 @@
   --text: #182033;
   --muted: #5f6b82;
   --border: #dde3ee;
-  --accent: #2f6fed;
+  --accent: #2563dc;
   --accent-text: #ffffff;
-  --alta: #d93d4a;
+  --alta: #c22b39;
   --alta-bg: #fde8ea;
-  --media: #c87400;
+  --media: #965700;
   --media-bg: #fff1dc;
-  --baja: #8a6d00;
+  --baja: #7d6200;
   --baja-bg: #fbf5d6;
   --info: #56627a;
   --info-bg: #eceff5;
-  --ok: #1d8a4f;
+  --ok: #18793f;
   --ok-bg: #e2f5ea;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 }
@@ -27,6 +27,7 @@
     --muted: #97a2b8;
     --border: #2a3448;
     --accent: #5b8cff;
+    --accent-text: #10182a;
     --alta: #ff6b75;
     --alta-bg: #3a1c23;
     --media: #ffac45;

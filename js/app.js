@@ -136,11 +136,11 @@ function renderLinks(links) {
   $("links").replaceChildren(
     el(
       "div",
-      { class: "table-wrap" },
+      { class: "table-wrap", tabindex: "0", role: "region", "aria-label": "Enlaces del correo" },
       el(
         "table",
         {},
-        el("thead", {}, el("tr", {}, el("th", {}, "Texto que se ve"), el("th", {}, "Adónde lleva de verdad"), el("th", {}, ""))),
+        el("thead", {}, el("tr", {}, el("th", {}, "Texto que se ve"), el("th", {}, "Adónde lleva de verdad"), el("th", {}, "Avisos"))),
         el("tbody", {}, rows),
       ),
     ),
@@ -329,7 +329,7 @@ function renderBatch() {
   $("batch-table").replaceChildren(
     el(
       "div",
-      { class: "table-wrap" },
+      { class: "table-wrap", tabindex: "0", role: "region", "aria-label": "Correos analizados" },
       el(
         "table",
         {},
