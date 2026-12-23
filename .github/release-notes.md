@@ -1,8 +1,8 @@
-**Qué hay de nuevo en la 1.1.2**
+**Qué hay de nuevo en la 1.1.3**
 
-- Más fácil de leer: los avisos de gravedad, los enlaces y los botones tienen más contraste, en claro y en oscuro.
-- La tabla de enlaces se maneja con el teclado y la entienden los lectores de pantalla.
-- La descarga lleva un certificado firmado de que sale de este código y nadie la ha cambiado.
+- Reconoce las dos trampas juntas: una marca disfrazada y con algo pegado, como `paypa1-soporte.com` o
+  `c0rreos-envios.es`. Antes veía cada una por separado, pero no la mezcla. También con el dominio de tu empresa.
+- Reconoce los cebos de «tu contraseña caduca» y «tu buzón está lleno», en español, catalán e inglés.
 
 **Extensión para Chrome y Edge.** Hasta que esté en la tienda, se instala así:
 
